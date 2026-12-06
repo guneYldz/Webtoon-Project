@@ -175,10 +175,15 @@ def webtoon_ekle(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_admin),
 ):
-    # --- 1. Slug Oluştur ---
-    yeni_slug = slug_olustur(baslik)
+    # --- 1. Başlık & Slug Hijyeni ---
+    clean_baslik = re.sub(r"\s+", " ", (baslik or "")).strip()
+    clean_ozet = (ozet or "").strip()
+    if not clean_baslik:
+        raise HTTPException(status_code=400, detail="Başlık boş olamaz.")
+
+    yeni_slug = slug_olustur(clean_baslik) or "seri"
     if len(yeni_slug) > 250:
-        yeni_slug = yeni_slug[:250]
+        yeni_slug = yeni_slug[:250].strip("-")
 
     if db.query(models.Webtoon).filter(models.Webtoon.slug == yeni_slug).first():
         yeni_slug = f"{yeni_slug}-{uuid.uuid4().hex[:4]}"
@@ -199,15 +204,15 @@ def webtoon_ekle(
 
     # --- 3. Veritabanına Kayıt ---
     yeni = models.Webtoon(
-        title=baslik, 
+        title=clean_baslik,
         slug=yeni_slug,
-        summary=ozet, 
-        cover_image=kapak_yolu, 
-        banner_image=banner_yolu, 
+        summary=clean_ozet,
+        cover_image=kapak_yolu,
+        banner_image=banner_yolu,
         status="ongoing",
         is_published=False,
         type=models.ContentType.MANGA if str(series_type).upper() == "MANGA" else models.ContentType.WEBTOON,
-        source_url=source_url
+        source_url=(source_url or "").strip() or None,
     )
     
     db.add(yeni)

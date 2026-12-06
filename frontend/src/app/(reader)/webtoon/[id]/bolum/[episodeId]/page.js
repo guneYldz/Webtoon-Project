@@ -9,6 +9,13 @@ import {
 } from "@/lib/apiClient";
 import { seriesKindTr } from "@/lib/seriesType";
 import { formatChapterNumber, isAutoChapterTitle } from "@/lib/chapterTitle";
+import {
+  buildChapterMetaTitle,
+  buildMetaDescription,
+  cleanChapterSubtitle,
+  cleanSeoText,
+  withBrandTitle,
+} from "@/lib/seo";
 import WebtoonReadingClient from "@/components/WebtoonReadingClient";
 
 const getEpisode = cache(async (episodeId) => {
@@ -41,7 +48,7 @@ export async function generateMetadata({ params }) {
     result = await getEpisode(episodeId);
   } catch {
     return {
-      title: "Kaos Manga - Bölüm Yükleniyor",
+      title: "Bölüm Yükleniyor",
       robots: { index: false, follow: false },
     };
   }
@@ -60,21 +67,24 @@ export async function generateMetadata({ params }) {
   const encodedEpisodeId = encodeRouteParam(canonicalEpisodeId);
   const cleanNum = formatChapterNumber(episode.episode_number);
   const kind = seriesKindTr(episode.series_type);
+  const cleanSeriesTitle = cleanSeoText(episode.webtoon_title) || "Seri";
   const customTitle =
     episode.title && !isAutoChapterTitle(episode.title)
-      ? String(episode.title).trim()
+      ? cleanChapterSubtitle(episode.title, cleanNum)
       : null;
   const pageCount = Array.isArray(episode.images) ? episode.images.length : 0;
 
-  const title = customTitle
-    ? `${episode.webtoon_title} Bölüm ${cleanNum}: ${customTitle} - Türkçe ${kind} Oku`
-    : `${episode.webtoon_title} Bölüm ${cleanNum} - Türkçe ${kind} Oku`;
+  const title = buildChapterMetaTitle(cleanSeriesTitle, cleanNum, kind);
+  const fullTitle = withBrandTitle(title);
 
-  const description = `${episode.webtoon_title} serisinin ${cleanNum}. bölümünü${
-    customTitle ? ` (${customTitle})` : ""
-  }${
-    pageCount > 0 ? ` ${pageCount} sayfa yüksek kalitede` : ""
-  } Kaos Manga'da Türkçe ${kind.toLowerCase()} olarak ücretsiz oku.`;
+  const description = buildMetaDescription(
+    `${cleanSeriesTitle} serisinin ${cleanNum}. bölümünü${
+      customTitle ? ` (${customTitle})` : ""
+    }${
+      pageCount > 0 ? ` ${pageCount} sayfa yüksek kalitede` : ""
+    } Kaos Manga'da Türkçe ${kind.toLowerCase()} olarak ücretsiz oku.`,
+    `${cleanSeriesTitle} Bölüm ${cleanNum} Türkçe ${kind.toLowerCase()} oku.`
+  );
 
   const canonicalUrl = `${SITE_URL}/webtoon/${encodedSlug}/bolum/${encodedEpisodeId}`;
   const coverUrl = episode.webtoon_cover
@@ -88,15 +98,15 @@ export async function generateMetadata({ params }) {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title,
+      title: fullTitle,
       description,
       type: "article",
       url: canonicalUrl,
-      images: [{ url: coverUrl, alt: `${episode.webtoon_title} kapağı` }],
+      images: [{ url: coverUrl, alt: `${cleanSeriesTitle} kapağı` }],
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: fullTitle,
       description,
       images: [coverUrl],
     },
@@ -131,9 +141,10 @@ export default async function WebtoonReadingPage({ params }) {
 
   const cleanNum = formatChapterNumber(episode.episode_number);
   const kind = seriesKindTr(episode.series_type);
+  const cleanSeriesTitle = cleanSeoText(episode.webtoon_title) || "Seri";
   const customTitle =
     episode.title && !isAutoChapterTitle(episode.title)
-      ? String(episode.title).trim()
+      ? cleanChapterSubtitle(episode.title, cleanNum)
       : null;
   const chapterHeading = customTitle
     ? `Bölüm ${cleanNum}: ${customTitle}`
@@ -141,6 +152,7 @@ export default async function WebtoonReadingPage({ params }) {
 
   const normalizedEpisode = {
     ...episode,
+    webtoon_title: cleanSeriesTitle,
     webtoon_cover: episode.webtoon_cover
       ? resolveMediaUrl(episode.webtoon_cover)
       : episode.webtoon_cover,
@@ -160,7 +172,7 @@ export default async function WebtoonReadingPage({ params }) {
     "@graph": [
       {
         "@type": "ComicIssue",
-        headline: `${episode.webtoon_title} - ${chapterHeading}`,
+        headline: `${cleanSeriesTitle} - ${chapterHeading}`,
         name: chapterHeading,
         issueNumber: cleanNum,
         url: canonicalUrl,
@@ -170,7 +182,7 @@ export default async function WebtoonReadingPage({ params }) {
         image: coverUrl,
         isPartOf: {
           "@type": "ComicSeries",
-          name: episode.webtoon_title,
+          name: cleanSeriesTitle,
           genre: kind,
           url: seriesUrl,
         },
@@ -196,7 +208,7 @@ export default async function WebtoonReadingPage({ params }) {
           {
             "@type": "ListItem",
             position: 2,
-            name: episode.webtoon_title,
+            name: cleanSeriesTitle,
             item: seriesUrl,
           },
           {

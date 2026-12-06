@@ -87,6 +87,7 @@ function WebtoonPanel({ src, alt, eager, brightness }) {
         src={imgSrc}
         alt={alt}
         loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : "auto"}
         decoding={eager ? "sync" : "async"}
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}

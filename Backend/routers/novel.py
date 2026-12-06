@@ -1,4 +1,5 @@
 import math
+import re
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, File, UploadFile, Form, Query, status, Request, Response
 from sqlalchemy.orm import Session, selectinload, defer
 from sqlalchemy import desc, asc, func, or_
@@ -313,7 +314,23 @@ def novel_ekle(
 ):
     check_editor_permission(current_user)
 
-    if db.query(models.Novel).filter(models.Novel.slug == slug).first():
+    clean_title = re.sub(r"\s+", " ", (title or "")).strip()
+    if not clean_title:
+        raise HTTPException(status_code=400, detail="Başlık boş olamaz.")
+
+    raw_slug = (slug or clean_title).strip().lower()
+    raw_slug = (
+        raw_slug.replace("ı", "i")
+        .replace("ğ", "g")
+        .replace("ü", "u")
+        .replace("ş", "s")
+        .replace("ö", "o")
+        .replace("ç", "c")
+    )
+    clean_slug = re.sub(r"[^a-z0-9\s-]", "", raw_slug)
+    clean_slug = re.sub(r"[\s-]+", "-", clean_slug).strip("-") or "novel"
+
+    if db.query(models.Novel).filter(models.Novel.slug == clean_slug).first():
         raise HTTPException(status_code=400, detail="Bu slug zaten kullanılıyor.")
 
     cover_path = None
@@ -321,14 +338,14 @@ def novel_ekle(
         cover_path = validate_and_save_image(cover, "static/novel_covers", max_bytes=15 * 1024 * 1024, max_width=1200)
 
     yeni_novel = models.Novel(
-        title=title,
-        slug=slug,
-        summary=summary,
-        author=author,
+        title=clean_title,
+        slug=clean_slug,
+        summary=(summary or "").strip(),
+        author=(author or "").strip() or None,
         cover_image=cover_path,
         status="ongoing",
         is_published=False,
-        source_url=source_url 
+        source_url=(source_url or "").strip() or None,
     )
     
     db.add(yeni_novel)

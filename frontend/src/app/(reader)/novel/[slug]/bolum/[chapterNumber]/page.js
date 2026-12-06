@@ -8,6 +8,13 @@ import {
   SITE_URL,
 } from "@/lib/apiClient";
 import { formatChapterNumber, isAutoChapterTitle } from "@/lib/chapterTitle";
+import {
+  buildChapterMetaTitle,
+  buildMetaDescription,
+  cleanChapterSubtitle,
+  cleanSeoText,
+  withBrandTitle,
+} from "@/lib/seo";
 import NovelReadingClient from "@/components/NovelReadingClient";
 
 const getNovelChapter = cache(async (slug, chapterNumber) => {
@@ -49,7 +56,7 @@ export async function generateMetadata({ params }) {
     result = await getNovelChapter(slug, chapterNumber);
   } catch {
     return {
-      title: `Bölüm ${decodedChapterNum} - Kaos Manga`,
+      title: `Bölüm ${decodedChapterNum}`,
       robots: { index: false, follow: false },
     };
   }
@@ -73,22 +80,25 @@ export async function generateMetadata({ params }) {
     chapter.chapter_number ?? decodedChapterNum
   );
   const encodedNum = encodeRouteParam(cleanNum);
-  const novelTitle = chapter.novel_title || fallbackTitle;
+  const novelTitle = cleanSeoText(chapter.novel_title) || fallbackTitle;
   const customTitle =
     chapter.title && !isAutoChapterTitle(chapter.title)
-      ? String(chapter.title).trim()
+      ? cleanChapterSubtitle(chapter.title, cleanNum)
       : null;
 
   const plainText = extractPlainText(chapter.content);
   const plainSnippet = plainText.slice(0, 140);
 
-  const title = customTitle
-    ? `${novelTitle} Bölüm ${cleanNum}: ${customTitle} - Türkçe Novel Oku`
-    : `${novelTitle} Bölüm ${cleanNum} Oku - Türkçe Novel`;
+  const title = buildChapterMetaTitle(novelTitle, cleanNum, "Novel");
+  const fullTitle = withBrandTitle(title);
 
-  const description = customTitle
-    ? `${novelTitle} ${cleanNum}. Bölüm (${customTitle}) Türkçe web novel oku. ${plainSnippet}...`
-    : `${novelTitle} serisinin ${cleanNum}. bölümünü şimdi Türkçe oku. ${plainSnippet}...`;
+  const rawDesc = customTitle
+    ? `${novelTitle} ${cleanNum}. Bölüm (${customTitle}) Türkçe web novel oku. ${plainSnippet}`
+    : `${novelTitle} serisinin ${cleanNum}. bölümünü şimdi Türkçe oku. ${plainSnippet}`;
+  const description = buildMetaDescription(
+    rawDesc,
+    `${novelTitle} Bölüm ${cleanNum} Türkçe web novel oku.`
+  );
 
   const canonicalUrl = `${SITE_URL}/novel/${encodedSlug}/bolum/${encodedNum}`;
   const coverUrl = chapter.novel_cover
@@ -102,7 +112,7 @@ export async function generateMetadata({ params }) {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title,
+      title: fullTitle,
       description,
       type: "article",
       url: canonicalUrl,
@@ -110,7 +120,7 @@ export async function generateMetadata({ params }) {
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: fullTitle,
       description,
       images: [coverUrl],
     },
@@ -145,14 +155,20 @@ export default async function NovelReadingPage({ params }) {
     permanentRedirect(`/novel/${encodedSlug}/bolum/${encodedNum}`);
   }
 
-  const novelTitle = chapter.novel_title || canonicalSlug;
+  const novelTitle = cleanSeoText(chapter.novel_title) || canonicalSlug;
   const customTitle =
     chapter.title && !isAutoChapterTitle(chapter.title)
-      ? String(chapter.title).trim()
+      ? cleanChapterSubtitle(chapter.title, cleanNum)
       : null;
   const chapterHeading = customTitle
     ? `Bölüm ${cleanNum}: ${customTitle}`
     : `Bölüm ${cleanNum}`;
+
+  const normalizedChapter = {
+    ...chapter,
+    novel_title: novelTitle,
+    title: customTitle || chapter.title,
+  };
 
   const plainText = extractPlainText(chapter.content);
   const wordCount = plainText ? plainText.split(/\s+/).length : undefined;
@@ -228,7 +244,7 @@ export default async function NovelReadingPage({ params }) {
       <NovelReadingClient
         slug={canonicalSlug}
         chapterNumber={cleanNum}
-        initialChapter={chapter}
+        initialChapter={normalizedChapter}
         initialChapters={chapters}
       />
     </>

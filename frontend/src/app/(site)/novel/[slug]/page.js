@@ -7,6 +7,12 @@ import {
   resolveMediaUrl,
   SITE_URL,
 } from "@/lib/apiClient";
+import {
+  buildMetaDescription,
+  buildSeriesMetaTitle,
+  cleanSeoText,
+  withBrandTitle,
+} from "@/lib/seo";
 import SeriesDetailView from "@/components/SeriesDetailView";
 
 const getNovel = cache(async (slug) => {
@@ -21,7 +27,7 @@ export async function generateMetadata({ params }) {
     result = await getNovel(slug);
   } catch {
     return {
-      title: "Kaos Manga - Türkçe Novel",
+      title: "Türkçe Novel",
       robots: { index: false, follow: false },
     };
   }
@@ -36,10 +42,13 @@ export async function generateMetadata({ params }) {
   const novel = result.data;
   const canonicalSlug = String(novel.slug || decodedSlug);
   const encodedSlug = encodeRouteParam(canonicalSlug);
-  const title = `${novel.title} Oku - Türkçe Novel`;
-  const description = novel.summary
-    ? String(novel.summary).slice(0, 155)
-    : `${novel.title} Türkçe web novel oku. Kaos Manga'da ücretsiz oku.`;
+  const cleanTitle = cleanSeoText(novel.title) || "Novel";
+  const title = buildSeriesMetaTitle(cleanTitle, "Novel");
+  const fullTitle = withBrandTitle(title);
+  const description = buildMetaDescription(
+    novel.summary,
+    `${cleanTitle} Türkçe web novel oku. Kaos Manga'da ücretsiz oku.`
+  );
   const canonicalUrl = `${SITE_URL}/novel/${encodedSlug}`;
   const coverUrl = novel.cover_image
     ? resolveMediaUrl(novel.cover_image)
@@ -52,15 +61,15 @@ export async function generateMetadata({ params }) {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title,
+      title: fullTitle,
       description,
       type: "book",
       url: canonicalUrl,
-      images: [{ url: coverUrl, alt: `${novel.title} kapağı` }],
+      images: [{ url: coverUrl, alt: `${cleanTitle} kapağı` }],
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: fullTitle,
       description,
       images: [coverUrl],
     },
@@ -85,14 +94,16 @@ export default async function NovelDetailPage({ params }) {
   }
 
   const canonicalUrl = `${SITE_URL}/novel/${encodedSlug}`;
+  const cleanTitle = cleanSeoText(novel.title) || "Novel";
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Book",
-    name: novel.title,
-    description: novel.summary || `${novel.title} Türkçe Novel oku`,
+    name: cleanTitle,
+    description:
+      cleanSeoText(novel.summary) || `${cleanTitle} Türkçe Novel oku`,
     author: novel.author
-      ? { "@type": "Person", name: novel.author }
+      ? { "@type": "Person", name: cleanSeoText(novel.author) }
       : undefined,
     inLanguage: "tr-TR",
     url: canonicalUrl,

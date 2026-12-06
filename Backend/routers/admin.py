@@ -157,11 +157,17 @@ def _coerce_optional_bool(value) -> Optional[bool]:
     return None
 
 
+def _clean_title(raw: Optional[str]) -> str:
+    return re.sub(r"\s+", " ", str(raw or "")).strip()
+
+
 def _apply_common_series_fields(series, fields: dict) -> Optional[str]:
     if "title" in fields and fields["title"] is not None:
-        series.title = str(fields["title"])
+        cleaned_title = _clean_title(fields["title"])
+        if cleaned_title:
+            series.title = cleaned_title
     if "summary" in fields and fields["summary"] is not None:
-        series.summary = str(fields["summary"])
+        series.summary = str(fields["summary"]).strip()
     if "status" in fields and fields["status"] is not None:
         series.status = str(fields["status"])
     if "is_published" in fields:
@@ -272,18 +278,21 @@ async def create_webtoon(
                 validate_and_save_image, banner_image, UPLOAD_DIR_BANNERS, 15 * 1024 * 1024, "banner-", True, 1920
             )
 
-        base_slug = _slugify_title(title)
+        clean_title = _clean_title(title)
+        if not clean_title:
+            raise HTTPException(status_code=400, detail="Başlık boş olamaz.")
+        base_slug = _slugify_title(clean_title)
         random_suffix = str(uuid.uuid4())[:8]
         slug = f"{base_slug}-{random_suffix}"
 
         new_webtoon = models.Webtoon(
-            title=title,
+            title=clean_title,
             slug=slug,
-            summary=summary,
+            summary=(summary or "").strip(),
             status=status,
             is_published=is_published,
             is_featured=is_featured,
-            source_url=source_url,
+            source_url=(source_url or "").strip() or None,
             cover_image=cover_path,
             banner_image=banner_path,
             type=parse_comic_type(series_type),
@@ -560,19 +569,22 @@ async def create_novel(
                 validate_and_save_image, banner_image, UPLOAD_DIR_BANNERS, 15 * 1024 * 1024, "banner-", True, 1920
             )
 
-        base_slug = _slugify_title(title)
+        clean_title = _clean_title(title)
+        if not clean_title:
+            raise HTTPException(status_code=400, detail="Başlık boş olamaz.")
+        base_slug = _slugify_title(clean_title)
         random_suffix = str(uuid.uuid4())[:8]
         slug = f"{base_slug}-{random_suffix}"
 
         new_novel = models.Novel(
-            title=title,
+            title=clean_title,
             slug=slug,
-            summary=summary,
-            author=author,
+            summary=(summary or "").strip(),
+            author=(author or "").strip() or None,
             status=status,
             is_published=is_published,
             is_featured=is_featured,
-            source_url=source_url,
+            source_url=(source_url or "").strip() or None,
             cover_image=cover_path,
             banner_image=banner_path
         )

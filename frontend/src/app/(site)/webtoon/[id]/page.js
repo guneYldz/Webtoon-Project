@@ -8,6 +8,12 @@ import {
   SITE_URL,
 } from "@/lib/apiClient";
 import { seriesKindTr } from "@/lib/seriesType";
+import {
+  buildMetaDescription,
+  buildSeriesMetaTitle,
+  cleanSeoText,
+  withBrandTitle,
+} from "@/lib/seo";
 import SeriesDetailView from "@/components/SeriesDetailView";
 
 const getWebtoon = cache(async (id) => {
@@ -22,7 +28,7 @@ export async function generateMetadata({ params }) {
     result = await getWebtoon(id);
   } catch {
     return {
-      title: "Kaos Manga - Türkçe Webtoon ve Manga",
+      title: "Türkçe Webtoon ve Manga",
       robots: { index: false, follow: false },
     };
   }
@@ -37,11 +43,14 @@ export async function generateMetadata({ params }) {
   const series = result.data;
   const canonicalSlug = String(series.slug || decodedId);
   const encodedSlug = encodeRouteParam(canonicalSlug);
+  const cleanTitle = cleanSeoText(series.title) || "Seri";
   const kind = seriesKindTr(series.type, series.typeLabel);
-  const title = `${series.title} Oku - Türkçe ${kind}`;
-  const description = series.summary
-    ? String(series.summary).slice(0, 155)
-    : `${series.title} Türkçe ${kind.toLowerCase()} oku. Kaos Manga'da ücretsiz webtoon, manga ve novel.`;
+  const title = buildSeriesMetaTitle(cleanTitle, kind);
+  const fullTitle = withBrandTitle(title);
+  const description = buildMetaDescription(
+    series.summary,
+    `${cleanTitle} Türkçe ${kind.toLowerCase()} oku. Kaos Manga'da ücretsiz webtoon, manga ve novel.`
+  );
   const canonicalUrl = `${SITE_URL}/webtoon/${encodedSlug}`;
   const coverUrl = series.cover_image
     ? resolveMediaUrl(series.cover_image)
@@ -54,15 +63,15 @@ export async function generateMetadata({ params }) {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title,
+      title: fullTitle,
       description,
       type: "book",
       url: canonicalUrl,
-      images: [{ url: coverUrl, alt: `${series.title} ${kind} kapağı` }],
+      images: [{ url: coverUrl, alt: `${cleanTitle} ${kind} kapağı` }],
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: fullTitle,
       description,
       images: [coverUrl],
     },
@@ -87,12 +96,14 @@ export default async function WebtoonDetailPage({ params }) {
   }
 
   const canonicalUrl = `${SITE_URL}/webtoon/${encodedSlug}`;
+  const cleanTitle = cleanSeoText(series.title) || "Seri";
   const kind = seriesKindTr(series.type, series.typeLabel);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ComicSeries",
-    name: series.title,
-    description: series.summary || `${series.title} Türkçe ${kind} oku`,
+    name: cleanTitle,
+    description:
+      cleanSeoText(series.summary) || `${cleanTitle} Türkçe ${kind} oku`,
     genre: kind,
     inLanguage: "tr-TR",
     url: canonicalUrl,
