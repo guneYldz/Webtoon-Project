@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Eye, Clock } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/apiClient";
-import { seriesTypeLabel } from "@/lib/seriesType";
+import { seriesTypeLabel, seriesRoutePrefix } from "@/lib/seriesType";
 import { formatChapterNumber } from "@/lib/chapterTitle";
 import { formatTrNumber } from "@/lib/formatTr";
 import RelativeTime from "@/components/RelativeTime";
@@ -47,7 +47,7 @@ export function SeriesCard({
     item.typeLabel || item.tag
   );
   const isNovel = typeLabel === "NOVEL";
-  const routePrefix = item.linkPath || (isNovel ? "novel" : "webtoon");
+  const routePrefix = item.linkPath || seriesRoutePrefix(resolvedRawType, typeLabel);
 
   // Resolve canonical series link (supports pre-built links like "/novel/slug" from favorites API)
   const rawSlug = item.slug ? String(item.slug) : "";

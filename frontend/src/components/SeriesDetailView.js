@@ -12,7 +12,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/apiClient";
-import { seriesTypeLabel, seriesKindTr } from "@/lib/seriesType";
+import { seriesTypeLabel, seriesKindTr, seriesRoutePrefix } from "@/lib/seriesType";
 import { formatChapterNumber } from "@/lib/chapterTitle";
 import { formatTrNumber } from "@/lib/formatTr";
 import { useReadingHistory } from "@/lib/readingHistory";
@@ -50,7 +50,10 @@ export default function SeriesDetailView({
     isNovel ? "NOVEL" : series.typeLabel
   );
   const slugOrId = series.slug || routeKey || series.id;
-  const basePath = isNovel ? `/novel/${slugOrId}` : `/webtoon/${slugOrId}`;
+  const routePrefix = isNovel
+    ? "novel"
+    : seriesRoutePrefix(series.type, series.typeLabel);
+  const basePath = `/${routePrefix}/${slugOrId}`;
 
   const rawChapters = isNovel ? series.chapters || [] : series.episodes || [];
   const sortedAsc = [...rawChapters].sort((a, b) => {

@@ -12,6 +12,13 @@ export function seriesKindTr(type, typeLabel) {
   return "Webtoon";
 }
 
+export function seriesRoutePrefix(type, typeLabel) {
+  const label = seriesTypeLabel(type, typeLabel);
+  if (label === "NOVEL") return "novel";
+  if (label === "MANGA") return "manga";
+  return "webtoon";
+}
+
 export function seriesTypeBadgeClass(type, typeLabel) {
   const label = seriesTypeLabel(type, typeLabel);
   if (label === "NOVEL") return "bg-purple-600";

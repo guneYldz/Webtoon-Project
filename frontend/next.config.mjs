@@ -75,6 +75,7 @@ const nextConfig = {
       { source: "/", headers: publicHtmlCache },
       { source: "/novel/:path*", headers: publicHtmlCache },
       { source: "/webtoon/:path*", headers: publicHtmlCache },
+      { source: "/manga/:path*", headers: publicHtmlCache },
       { source: "/admin", headers: privateNoStore },
       { source: "/admin/:path*", headers: privateNoStore },
       { source: "/login-admin", headers: privateNoStore },

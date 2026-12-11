@@ -23,20 +23,21 @@ async function getData() {
     const novelData = await novelRes.json();
 
     const formattedWebtoons = (Array.isArray(webtoonData) ? webtoonData : []).map(
-      (item) => ({
-        ...item,
-        typeLabel: String(item.type || "")
+      (item) => {
+        const isManga = String(item.type || "")
           .toUpperCase()
-          .includes("MANGA")
-          ? "MANGA"
-          : "WEBTOON",
-        linkPath: "webtoon",
-        latestChapters: item.episodes
-          ? [...item.episodes]
-              .sort((a, b) => b.episode_number - a.episode_number)
-              .slice(0, 2)
-          : [],
-      })
+          .includes("MANGA");
+        return {
+          ...item,
+          typeLabel: isManga ? "MANGA" : "WEBTOON",
+          linkPath: isManga ? "manga" : "webtoon",
+          latestChapters: item.episodes
+            ? [...item.episodes]
+                .sort((a, b) => b.episode_number - a.episode_number)
+                .slice(0, 2)
+            : [],
+        };
+      }
     );
 
     const formattedNovels = (Array.isArray(novelData) ? novelData : []).map(

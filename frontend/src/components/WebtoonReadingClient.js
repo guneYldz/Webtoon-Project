@@ -10,7 +10,7 @@ import {
   Layers,
 } from "lucide-react";
 import { apiFetch, encodeRouteParam, resolveMediaUrl } from "@/lib/apiClient";
-import { seriesTypeLabel } from "@/lib/seriesType";
+import { seriesTypeLabel, seriesRoutePrefix } from "@/lib/seriesType";
 import { formatChapterNumber, isAutoChapterTitle } from "@/lib/chapterTitle";
 import { useReadingHistory } from "@/lib/readingHistory";
 import { Button, Skeleton } from "@/components/ui";
@@ -192,6 +192,7 @@ export default function WebtoonReadingClient({
   }, [seriesId, initialEpisodes.length]);
 
   const seriesSlugOrId = episode?.webtoon_slug || seriesId;
+  const seriesPrefix = seriesRoutePrefix(episode?.series_type);
 
   // Record chapter visit in readingHistory
   useEffect(() => {
@@ -206,10 +207,10 @@ export default function WebtoonReadingClient({
       lastChapterId: episode.id,
       lastChapterNumber: formatChapterNumber(episode.episode_number),
       lastChapterTitle: episode.title,
-      lastChapterUrl: `/webtoon/${seriesSlugOrId}/bolum/${episode.id}`,
+      lastChapterUrl: `/${seriesPrefix}/${seriesSlugOrId}/bolum/${episode.id}`,
       chapterKey: episode.id,
     });
-  }, [episode?.id, episode?.webtoon_id, seriesSlugOrId, recordChapterRead]);
+  }, [episode?.id, episode?.webtoon_id, seriesSlugOrId, seriesPrefix, recordChapterRead]);
 
   // Track scroll progress + prefetch next chapter images at >= 80%
   useEffect(() => {
@@ -262,7 +263,7 @@ export default function WebtoonReadingClient({
     return () => window.removeEventListener("scroll", onScroll);
   }, [episode, updateScrollProgress]);
 
-  const seriesHref = `/webtoon/${seriesSlugOrId}`;
+  const seriesHref = `/${seriesPrefix}/${seriesSlugOrId}`;
   const prevHref = episode?.prev_episode_id
     ? `${seriesHref}/bolum/${episode.prev_episode_id}`
     : null;
@@ -396,7 +397,7 @@ export default function WebtoonReadingClient({
     >
       {/* Restored Modern ReadingHero */}
       <ReadingHero
-        type="webtoon"
+        type={seriesPrefix}
         title={`Bölüm ${epNumStr}`}
         subtitle={customTitle}
         seriesTitle={episode.webtoon_title}

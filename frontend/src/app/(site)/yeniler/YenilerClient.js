@@ -22,7 +22,7 @@ function buildNewestSeries(webtoonData = [], novelData = []) {
     return {
       ...w,
       typeLabel: isManga ? "MANGA" : "WEBTOON",
-      linkPath: "webtoon",
+      linkPath: isManga ? "manga" : "webtoon",
       isNew: idx >= arr.length - 6,
     };
   });

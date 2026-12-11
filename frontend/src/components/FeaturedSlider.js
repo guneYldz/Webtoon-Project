@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { BookOpen, Eye, Flame } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/apiClient";
-import { seriesTypeLabel } from "@/lib/seriesType";
+import { seriesTypeLabel, seriesRoutePrefix } from "@/lib/seriesType";
 import { formatTrNumber } from "@/lib/formatTr";
 import FavoriteButton from "./FavoriteButton";
 import {
@@ -16,7 +16,7 @@ const FeaturedSlider = ({ webtoon, isFirst = false }) => {
 
   const labelText = seriesTypeLabel(webtoon.type, webtoon.typeLabel);
   const isNovel = labelText === "NOVEL";
-  const routeType = isNovel ? "novel" : "webtoon";
+  const routeType = seriesRoutePrefix(webtoon.type, labelText);
   const seriesHref = `/${routeType}/${webtoon.slug || webtoon.id}`;
 
   const validBanner =

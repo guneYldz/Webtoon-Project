@@ -70,7 +70,7 @@ function buildCatalogData(webtoons = [], novels = [], rawCategories = []) {
         ...w,
         type: isManga ? "MANGA" : "WEBTOON",
         typeLabel: isManga ? "MANGA" : "WEBTOON",
-        link: `/webtoon/${w.slug || w.id}`,
+        link: `/${isManga ? "manga" : "webtoon"}/${w.slug || w.id}`,
       };
     }),
     ...(Array.isArray(novels) ? novels : []).map((n) => ({

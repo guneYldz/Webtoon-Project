@@ -87,7 +87,11 @@ function buildDefaultChapterUrl(input: RecordChapterReadInput): string {
     return `/novel/${slugOrId}/bolum/${input.lastChapterNumber}`;
   }
   const episodeSeg = input.lastChapterId ?? input.lastChapterNumber;
-  return `/webtoon/${slugOrId}/bolum/${episodeSeg}`;
+  const prefix =
+    normalizeSeriesType(input.type, input.seriesType) === "MANGA"
+      ? "manga"
+      : "webtoon";
+  return `/${prefix}/${slugOrId}/bolum/${episodeSeg}`;
 }
 
 function mergeReadChapterIds(

@@ -83,6 +83,7 @@ def build_sitemap_payload(db: Session) -> dict:
         db.query(
             models.Webtoon.id,
             models.Webtoon.slug,
+            models.Webtoon.type,
             models.Webtoon.created_at,
         )
         .filter(models.Webtoon.is_published == True)
@@ -124,13 +125,15 @@ def build_sitemap_payload(db: Session) -> dict:
         )
 
     webtoons_out = []
-    for w_id, w_slug, w_created in webtoon_rows:
+    for w_id, w_slug, w_type, w_created in webtoon_rows:
         slug_val = (w_slug or "").strip() or str(w_id)
+        type_val = w_type.value if hasattr(w_type, "value") else str(w_type or "WEBTOON")
         latest_dt = _max_dt(w_created, webtoon_latest_ep_dt.get(w_id))
         webtoons_out.append(
             {
                 "id": w_id,
                 "slug": slug_val,
+                "type": type_val,
                 "updated_at": to_utc_iso(latest_dt),
                 "created_at": to_utc_iso(w_created),
                 "episodes": episodes_by_webtoon.get(w_id, []),

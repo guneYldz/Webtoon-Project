@@ -1,5 +1,6 @@
 import { apiFetch, SITE_URL } from "@/lib/apiClient";
 import { formatChapterNumber } from "@/lib/chapterTitle";
+import { seriesRoutePrefix } from "@/lib/seriesType";
 
 // Force dynamic runtime generation to avoid build-time connection issues
 export const dynamic = "force-dynamic";
@@ -71,16 +72,17 @@ export default async function sitemap() {
       };
     });
 
-  // Dynamic webtoon series pages
+  // Dynamic webtoon & manga series pages
   const webtoonRoutes = webtoons
     .filter((webtoon) => Boolean(webtoon?.slug || webtoon?.id))
     .map((webtoon) => {
       const slugOrId = webtoon.slug || webtoon.id;
+      const prefix = seriesRoutePrefix(webtoon.type, webtoon.typeLabel);
       const lastMod =
         safeDate(webtoon.updated_at, webtoon.created_at) || new Date();
       trackLatest(lastMod);
       return {
-        url: `${baseUrl}/webtoon/${slugOrId}`,
+        url: `${baseUrl}/${prefix}/${slugOrId}`,
         lastModified: lastMod,
         changeFrequency: "daily",
         priority: 0.8,
@@ -106,11 +108,12 @@ export default async function sitemap() {
       })
     );
 
-  // Webtoon episode pages
+  // Webtoon & manga episode pages
   const webtoonEpisodeRoutes = webtoons
     .filter((webtoon) => Boolean(webtoon?.slug || webtoon?.id))
     .flatMap((webtoon) => {
       const slugOrId = webtoon.slug || webtoon.id;
+      const prefix = seriesRoutePrefix(webtoon.type, webtoon.typeLabel);
       return (webtoon.episodes || []).map((episode) => {
         const lastMod =
           safeDate(
@@ -119,7 +122,7 @@ export default async function sitemap() {
           ) || new Date();
         trackLatest(lastMod);
         return {
-          url: `${baseUrl}/webtoon/${slugOrId}/bolum/${episode.id}`,
+          url: `${baseUrl}/${prefix}/${slugOrId}/bolum/${episode.id}`,
           lastModified: lastMod,
           changeFrequency: "weekly",
           priority: 0.6,

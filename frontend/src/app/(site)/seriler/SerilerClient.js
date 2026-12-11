@@ -56,7 +56,7 @@ function buildSortedSeries(webtoonData = [], novelData = []) {
     return {
       ...w,
       typeLabel: isManga ? "MANGA" : "WEBTOON",
-      linkPath: "webtoon",
+      linkPath: isManga ? "manga" : "webtoon",
     };
   });
 

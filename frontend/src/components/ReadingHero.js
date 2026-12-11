@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Calendar, Eye, MessageSquare, Clock, SlidersHorizontal } from "lucide-react";
 import { resolveMediaUrl } from "@/lib/apiClient";
 import { formatTrNumber, formatTrShortDate } from "@/lib/formatTr";
+import { seriesRoutePrefix } from "@/lib/seriesType";
 
 /**
  * Sleek, theme-aware chapter reading hero banner for Webtoon, Manga, and Novel readers.
@@ -23,7 +24,7 @@ export default function ReadingHero({
   type = "webtoon",
   onOpenSettings = null,
 }) {
-  const linkPath = type === "novel" ? "novel" : "webtoon";
+  const linkPath = seriesRoutePrefix(type);
   const seriesHref = `/${linkPath}/${slug}`;
   const finalImage = coverImage ? resolveMediaUrl(coverImage) : null;
   const formattedDate = formatTrShortDate(date, { withYear: true });
