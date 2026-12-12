@@ -64,7 +64,6 @@ function ChatAvatar({ username, profileImage }) {
 
 export default function LiveChatBox() {
   const [messages, setMessages] = useState([]);
-  const [onlineCount, setOnlineCount] = useState(1);
   const [loading, setLoading] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -164,9 +163,6 @@ export default function LiveChatBox() {
           const data = await res.json();
           const list = Array.isArray(data?.messages) ? data.messages : [];
           mergeIncomingMessages(list, true);
-          if (typeof data?.online_count === "number") {
-            setOnlineCount(Math.max(1, data.online_count));
-          }
         }
       } catch {
         // Silent fail if chat endpoint not yet reachable
@@ -227,11 +223,6 @@ export default function LiveChatBox() {
               setMessages((prev) =>
                 prev.filter((m) => Number(m.id) !== targetId)
               );
-            } else if (
-              payload?.type === "presence" &&
-              typeof payload.online_count === "number"
-            ) {
-              setOnlineCount(Math.max(1, payload.online_count));
             }
           } catch {
             // Ignore malformed WS frame
@@ -291,9 +282,6 @@ export default function LiveChatBox() {
         const data = await res.json();
         if (Array.isArray(data?.messages) && data.messages.length > 0) {
           mergeIncomingMessages(data.messages, false);
-        }
-        if (typeof data?.online_count === "number") {
-          setOnlineCount(Math.max(1, data.online_count));
         }
       } catch {
         // Ignore transient poll errors
@@ -405,11 +393,6 @@ export default function LiveChatBox() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {onlineCount > 0 && (
-            <span className="text-[11px] font-medium text-ink-muted tabular-nums">
-              {onlineCount} çevrimiçi
-            </span>
-          )}
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
